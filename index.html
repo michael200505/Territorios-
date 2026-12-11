@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#263f56">
+  <meta name="description" content="Registro offline de predicación de territorios y reportes visuales.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Territorios">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png">
+  <link rel="icon" href="./icon-192.png">
+  <link rel="stylesheet" href="./styles.css">
+  <title>Registro de territorios</title>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Inicio">
+        <span class="brand-mark">T</span>
+        <span><strong>Territorios</strong><small>Registro de predicación</small></span>
+      </a>
+      <div class="top-actions">
+        <span id="connectionStatus" class="status-pill"><i></i> Disponible</span>
+        <button id="settingsButton" class="icon-button" type="button" aria-label="Configuración" title="Configuración">⚙️</button>
+      </div>
+    </header>
+
+    <main>
+      <section id="setupScreen" class="screen hidden">
+        <div class="welcome-card">
+          <span class="eyebrow">CONFIGURACIÓN INICIAL</span>
+          <h1>Prepara tu registro</h1>
+          <p class="muted">Configura estos datos una sola vez. Después podrás registrar cada día en pocos segundos.</p>
+          <form id="setupForm">
+            <label class="field-label" for="managerName">Nombre del encargado</label>
+            <input id="managerName" name="managerName" type="text" maxlength="70" placeholder="Ej. Michael Muy" required autocomplete="name">
+
+            <fieldset class="day-fieldset">
+              <legend class="field-label">Días habituales de predicación</legend>
+              <div id="weekdayOptions" class="weekday-grid"></div>
+            </fieldset>
+
+            <div class="field-heading">
+              <label class="field-label" for="territoryCount">¿Cuántos territorios tienes a cargo?</label>
+              <span class="helper">De 1 a 15</span>
+            </div>
+            <select id="territoryCount" name="territoryCount"></select>
+            <div id="territoryNameFields" class="territory-name-fields"></div>
+            <button class="primary-button full-button" type="submit">Guardar configuración y empezar <span>→</span></button>
+          </form>
+        </div>
+      </section>
+
+      <section id="mainScreen" class="screen hidden">
+        <div class="page-heading">
+          <div><span class="eyebrow">REGISTRO DIARIO</span><h1>Nuevo registro</h1><p id="welcomeLine" class="muted"></p></div>
+          <span class="date-bubble" aria-hidden="true">▦</span>
+        </div>
+        <form id="recordForm" class="panel">
+          <div class="field-heading">
+            <label for="recordDate" class="field-label">Fecha de predicación</label>
+            <button type="button" id="suggestedDateButton" class="text-button">Fecha sugerida</button>
+          </div>
+          <input id="recordDate" type="date" required>
+          <p id="dateHint" class="helper"></p>
+
+          <div class="section-heading">
+            <div><h2>Territorios</h2><p class="helper">Toca uno o varios. Se marcarán al 100%.</p></div>
+            <span id="selectedCount" class="count-pill">0 seleccionados</span>
+          </div>
+          <div id="territoryButtons" class="territory-grid"></div>
+          <div id="selectedTerritories" class="selected-list"></div>
+
+          <div class="not-preached-card">
+            <label class="toggle-line"><input id="notPreached" type="checkbox"><span><strong>No se predicó territorio</strong><small>Registra revisitas, lluvia u otro motivo.</small></span></label>
+            <div id="reasonWrap" class="hidden reason-wrap">
+              <label class="field-label" for="notPreachedReason">Motivo</label>
+              <input id="notPreachedReason" type="text" maxlength="180" placeholder="Ej. No se predicó el territorio (se hizo revisitas)">
+            </div>
+          </div>
+
+          <label class="field-label" for="observations">Observaciones <span class="optional">(opcional)</span></label>
+          <textarea id="observations" rows="2" maxlength="240" placeholder="Añade algún detalle si hace falta..."></textarea>
+          <div class="form-actions">
+            <button id="clearFormButton" class="secondary-button" type="button">Limpiar</button>
+            <button class="primary-button" type="submit">Guardar día <span>✓</span></button>
+          </div>
+          <p id="saveFeedback" class="feedback" role="status" aria-live="polite"></p>
+        </form>
+
+        <section class="history-section">
+          <div class="section-heading history-heading">
+            <div><span class="eyebrow">TUS REGISTROS</span><h2>Historial</h2></div>
+            <span id="historyCount" class="count-pill">0 días</span>
+          </div>
+          <div class="history-tools">
+            <button id="selectAllButton" class="secondary-button small-button" type="button">Seleccionar todos</button>
+            <button id="selectMonthButton" class="secondary-button small-button" type="button">Este mes</button>
+            <button id="generateReportButton" class="primary-button small-button" type="button">Generar reporte</button>
+          </div>
+          <div id="historyList" class="history-list"></div>
+          <p id="historyEmpty" class="empty-state">Todavía no hay días guardados. Tu primer registro aparecerá aquí.</p>
+        </section>
+      </section>
+
+      <section id="reportScreen" class="screen hidden">
+        <div class="page-heading report-page-heading">
+          <div><span class="eyebrow">REPORTE VISUAL</span><h1>Resumen de predicación</h1><p class="muted">Puedes compartir la tarjeta o copiar el resumen.</p></div>
+          <button id="backToMainButton" class="secondary-button" type="button">← Volver</button>
+        </div>
+        <div class="report-wrap">
+          <article id="reportCard" class="report-card">
+            <div class="report-top">
+              <div class="report-meta">
+                <div class="report-meta-icon">▦</div>
+                <div><span>FECHAS</span><strong id="reportDates">—</strong></div>
+              </div>
+              <div class="report-meta manager-meta">
+                <div class="report-meta-icon">♙</div>
+                <div><span>ENCARGO</span><strong id="reportManager">—</strong></div>
+              </div>
+            </div>
+            <div class="report-table-wrap">
+              <table class="report-table">
+                <thead><tr><th>FECHA</th><th>TERRITORIOS PREDICADOS</th><th>OBSERVACIONES</th></tr></thead>
+                <tbody id="reportRows"></tbody>
+              </table>
+            </div>
+            <div class="report-footer">REGISTRO DE PREDICACIÓN · TERRITORIOS</div>
+          </article>
+          <div class="report-actions">
+            <button id="shareImageButton" class="primary-button" type="button">Compartir imagen ↗</button>
+            <button id="downloadImageButton" class="secondary-button" type="button">Descargar PNG ↓</button>
+            <button id="copyTextButton" class="secondary-button" type="button">Copiar texto ⧉</button>
+          </div>
+          <p id="reportFeedback" class="feedback" role="status" aria-live="polite"></p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">Tus datos se guardan únicamente en este dispositivo.</footer>
+  </div>
+
+  <dialog id="settingsDialog" class="settings-dialog">
+    <form id="settingsForm" method="dialog">
+      <div class="dialog-heading"><div><span class="eyebrow">AJUSTES</span><h2>Configuración</h2></div><button id="closeSettingsButton" class="icon-button" type="button" aria-label="Cerrar">✕</button></div>
+      <label class="field-label" for="settingsManagerName">Nombre del encargado</label>
+      <input id="settingsManagerName" type="text" maxlength="70" required>
+      <fieldset class="day-fieldset"><legend class="field-label">Días habituales</legend><div id="settingsWeekdayOptions" class="weekday-grid"></div></fieldset>
+      <div class="field-heading"><label class="field-label" for="settingsTerritoryCount">Cantidad de territorios</label></div>
+      <select id="settingsTerritoryCount"></select>
+      <div id="settingsTerritoryNameFields" class="territory-name-fields"></div>
+      <div class="dialog-actions"><button id="cancelSettingsButton" class="secondary-button" type="button">Cancelar</button><button class="primary-button" type="submit">Guardar cambios</button></div>
+    </form>
+  </dialog>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
+  <script src="./app.js" defer></script>
+</body>
+</html>

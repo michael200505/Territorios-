@@ -1,0 +1,27 @@
+{
+  "id": "./",
+  "name": "Registro de Predicación de Territorios",
+  "short_name": "Territorios",
+  "description": "Registra la predicación de territorios y genera reportes visuales, incluso sin conexión.",
+  "lang": "es-EC",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f3f6f8",
+  "theme_color": "#263f56",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
