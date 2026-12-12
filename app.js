@@ -98,7 +98,7 @@
     showScreen("setupScreen");
   }
   function openMain() {
-    $("welcomeLine").textContent = `Encargado: ${state.config.managerName}`;
+    $("welcomeLine").textContent = `Asignado a: ${state.config.managerName}`;
     $("recordDate").value = getSuggestedDate();
     $("dateHint").textContent = `Fecha sugerida según tus días habituales: ${DAYS[weekdayIndex(parseLocalDate($("recordDate").value))] || ""}.`;
     renderTerritoryButtons();
@@ -117,14 +117,19 @@
   function renderSelectedTerritories() {
     const selected = Object.entries(state.selectedTerritories).filter(([, item]) => item);
     $("selectedCount").textContent = `${selected.length} seleccionado${selected.length === 1 ? "" : "s"}`;
-    $("selectedTerritories").innerHTML = selected.map(([index, item]) => `
+    $("selectedTerritories").innerHTML = selected.map(([index, item]) => {
+      const presets = ["100", "80", "50"];
+      const isCustom = !presets.includes(String(item.percent));
+      return `
       <div class="selected-territory">
         <span>${escapeHTML(state.config.territories[Number(index)])}</span>
         <select data-percent="${index}" aria-label="Porcentaje de ${escapeHTML(state.config.territories[Number(index)])}">
-          ${["100", "80", "50", "custom"].map(value => `<option value="${value}" ${item.percent === value ? "selected" : ""}>${value === "custom" ? "Personalizado…" : value + "%"}</option>`).join("")}
+          ${presets.map(value => `<option value="${value}" ${String(item.percent) === value ? "selected" : ""}>${value}%</option>`).join("")}
+          <option value="custom" ${isCustom ? "selected" : ""}>${isCustom ? `${escapeHTML(item.percent)}% (Editar…)` : "Personalizado…"}</option>
         </select>
         <button class="remove-territory" type="button" data-remove="${index}" aria-label="Quitar territorio">×</button>
-      </div>`).join("");
+      </div>`;
+    }).join("");
   }
   function toggleTerritory(index) {
     if (state.selectedTerritories[index]) delete state.selectedTerritories[index];
@@ -151,7 +156,7 @@
     const name = $("managerName").value.trim();
     const days = readDays($("weekdayOptions"));
     const territories = readTerritories($("territoryNameFields"));
-    if (!name) return alert("Escribe el nombre del encargado.");
+    if (!name) return alert("Escribe a quién está asignado.");
     if (!days.length) return alert("Selecciona al menos un día habitual.");
     if (territories.some(value => !value)) return alert("Completa el nombre de todos los territorios.");
     state.config = { managerName: name, days, territories };
@@ -164,12 +169,10 @@
     const days = readDays($("settingsWeekdayOptions"));
     const territories = readTerritories($("settingsTerritoryNameFields"));
     if (!name || !days.length || territories.some(value => !value)) return alert("Completa el nombre, al menos un día y todos los territorios.");
-    const oldNames = state.config.territories;
     state.config = { managerName: name, days, territories };
-    // Si los nombres o el orden cambian, se conserva cada registro histórico tal como fue guardado.
     persist();
     $("settingsDialog").close();
-    $("welcomeLine").textContent = `Encargado: ${state.config.managerName}`;
+    $("welcomeLine").textContent = `Asignado a: ${state.config.managerName}`;
     renderTerritoryButtons();
     renderHistory();
   }
@@ -210,7 +213,7 @@
 
   function summaryForRecord(record) {
     if (record.notPreached) return record.reason;
-    return record.territories.map(item => item.percent === "100" ? item.name : `${item.percent}% de ${item.name}`).join(" · ");
+    return record.territories.map(item => `${item.name} (${item.percent}%)`).join(" · ");
   }
   function renderHistory() {
     const sorted = [...state.records].sort((a, b) => b.date.localeCompare(a.date));
@@ -273,7 +276,6 @@
   function reportDateHeading(records) {
     const parts = records.map(record => parseLocalDate(record.date));
     const dayNumbers = parts.map(date => String(date.getDate()));
-    const monthYear = parts.map(date => `${monthName(date)} ${date.getFullYear()}`);
     const sameMonth = parts.every(date => date.getMonth() === parts[0].getMonth() && date.getFullYear() === parts[0].getFullYear());
     if (sameMonth) return `${joinSpanish(dayNumbers)} de ${monthName(parts[0])}`;
     return records.map(record => prettyDate(record.date)).join(" · ");
@@ -287,16 +289,21 @@
       const date = parseLocalDate(record.date);
       const list = record.notPreached
         ? `<ul class="report-territory-list"><li>${escapeHTML(record.reason)}</li></ul>`
-        : `<ul class="report-territory-list">${record.territories.map(item => `<li>${escapeHTML(item.percent === "100" ? item.name : `${item.percent}% de ${item.name}`)}</li>`).join("")}</ul>`;
-      return `<tr><td><span class="report-date-number">${date.getDate()}</span><span class="report-date-month">DE ${monthName(date, true)}</span></td><td>${list}</td><td class="report-observation">${escapeHTML(record.observations || "—")}</td></tr>`;
+        : `<ul class="report-territory-list">${record.territories.map(item => `<li>${escapeHTML(item.name)}</li>`).join("")}</ul>`;
+      const percentages = record.notPreached
+        ? `<ul class="report-percent-list"><li>—</li></ul>`
+        : `<ul class="report-percent-list">${record.territories.map(item => `<li>${escapeHTML(item.percent || "100")}%</li>`).join("")}</ul>`;
+      return `<tr><td><span class="report-date-number">${date.getDate()}</span><span class="report-date-month">DE ${monthName(date, true)}</span></td><td>${list}</td><td>${percentages}</td><td class="report-observation">${escapeHTML(record.observations || "—")}</td></tr>`;
     }).join("");
     showScreen("reportScreen");
   }
   function plainTextReport() {
     const selected = state.records.filter(record => state.reportDates.has(record.date)).sort((a, b) => a.date.localeCompare(b.date));
-    return `REPORTE DE PREDICACIÓN\nFECHAS: ${reportDateHeading(selected)}\nENCARGO: ${state.config.managerName}\n\n${selected.map(record => {
+    return `REPORTE DE PREDICACIÓN\nFECHAS: ${reportDateHeading(selected)}\nASIGNADO A: ${state.config.managerName}\n\n${selected.map(record => {
       const date = parseLocalDate(record.date);
-      const territories = record.notPreached ? `• ${record.reason}` : record.territories.map(item => `• ${item.percent === "100" ? item.name : `${item.percent}% de ${item.name}`}`).join("\n");
+      const territories = record.notPreached
+        ? `• ${record.reason}`
+        : record.territories.map(item => `• ${item.name} — ${item.percent || "100"}%`).join("\n");
       return `${date.getDate()} DE ${monthName(date, true)}\n${territories}\nOBSERVACIONES: ${record.observations || "—"}`;
     }).join("\n\n")}`;
   }
@@ -364,9 +371,13 @@
     if (!select) return;
     let value = select.value;
     if (value === "custom") {
-      value = prompt("Escribe el porcentaje (por ejemplo, 65):", "65");
-      if (value === null) value = "100";
-      value = String(Math.max(1, Math.min(99, Number(value) || 100)));
+      const current = state.selectedTerritories[select.dataset.percent].percent || "65";
+      value = prompt("Escribe el porcentaje (del 1 al 100):", current === "100" ? "65" : current);
+      if (value === null) {
+        renderSelectedTerritories();
+        return;
+      }
+      value = String(Math.max(1, Math.min(100, Number(value) || 100)));
     }
     state.selectedTerritories[select.dataset.percent].percent = value;
     renderSelectedTerritories();

@@ -34,8 +34,8 @@
           <h1>Prepara tu registro</h1>
           <p class="muted">Configura estos datos una sola vez. Después podrás registrar cada día en pocos segundos.</p>
           <form id="setupForm">
-            <label class="field-label" for="managerName">Nombre del encargado</label>
-            <input id="managerName" name="managerName" type="text" maxlength="70" placeholder="Ej. Michael Muy" required autocomplete="name">
+            <label class="field-label" for="managerName">Asignado a</label>
+            <input id="managerName" name="managerName" type="text" maxlength="70" placeholder="Ej. Edison Muy" required autocomplete="name">
 
             <fieldset class="day-fieldset">
               <legend class="field-label">Días habituales de predicación</legend>
@@ -119,12 +119,12 @@
               </div>
               <div class="report-meta manager-meta">
                 <div class="report-meta-icon">♙</div>
-                <div><span>ENCARGO</span><strong id="reportManager">—</strong></div>
+                <div><span>ASIGNADO A</span><strong id="reportManager">—</strong></div>
               </div>
             </div>
             <div class="report-table-wrap">
               <table class="report-table">
-                <thead><tr><th>FECHA</th><th>TERRITORIOS PREDICADOS</th><th>OBSERVACIONES</th></tr></thead>
+                <thead><tr><th>FECHA</th><th>TERRITORIOS PREDICADOS</th><th>PORCENTAJE</th><th>OBSERVACIONES</th></tr></thead>
                 <tbody id="reportRows"></tbody>
               </table>
             </div>
@@ -146,7 +146,7 @@
   <dialog id="settingsDialog" class="settings-dialog">
     <form id="settingsForm" method="dialog">
       <div class="dialog-heading"><div><span class="eyebrow">AJUSTES</span><h2>Configuración</h2></div><button id="closeSettingsButton" class="icon-button" type="button" aria-label="Cerrar">✕</button></div>
-      <label class="field-label" for="settingsManagerName">Nombre del encargado</label>
+      <label class="field-label" for="settingsManagerName">Asignado a</label>
       <input id="settingsManagerName" type="text" maxlength="70" required>
       <fieldset class="day-fieldset"><legend class="field-label">Días habituales</legend><div id="settingsWeekdayOptions" class="weekday-grid"></div></fieldset>
       <div class="field-heading"><label class="field-label" for="settingsTerritoryCount">Cantidad de territorios</label></div>
