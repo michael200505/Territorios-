@@ -28,15 +28,7 @@
   }
   function weekdayIndex(date) { return (date.getDay() + 6) % 7; }
   function getSuggestedDate() {
-    const now = new Date();
-    const configured = state.config?.days || [];
-    if (!configured.length) return dateToLocalString(now);
-    const candidate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12);
-    for (let i = 0; i < 7; i++) {
-      if (configured.includes(weekdayIndex(candidate))) return dateToLocalString(candidate);
-      candidate.setDate(candidate.getDate() - 1);
-    }
-    return dateToLocalString(now);
+    return dateToLocalString(new Date());
   }
   function monthName(date, upper = false) {
     const name = new Intl.DateTimeFormat("es-EC", { month: "long" }).format(date);
@@ -116,7 +108,7 @@
   function openMain() {
     $("welcomeLine").textContent = `Asignado a: ${state.config.managerName}`;
     $("recordDate").value = getSuggestedDate();
-    $("dateHint").textContent = `Fecha sugerida según tus días habituales: ${DAYS[weekdayIndex(parseLocalDate($("recordDate").value))] || ""}.`;
+    $("dateHint").textContent = `Fecha de hoy: ${DAYS[weekdayIndex(parseLocalDate($("recordDate").value))] || ""}.`;
     renderTerritoryButtons();
     renderHistory();
     resetRecordForm(false);
@@ -157,7 +149,10 @@
   function resetRecordForm(clearDate = true) {
     state.selectedTerritories = {};
     state.editingDate = null;
-    if (clearDate) $("recordDate").value = getSuggestedDate();
+    if (clearDate) {
+      $("recordDate").value = getSuggestedDate();
+      $("dateHint").textContent = `Fecha de hoy: ${DAYS[weekdayIndex(parseLocalDate($("recordDate").value))] || ""}.`;
+    }
     $("notPreached").checked = false;
     $("notPreachedReason").value = "";
     $("reasonWrap").classList.add("hidden");
@@ -460,7 +455,10 @@
     const date = parseLocalDate($("recordDate").value);
     $("dateHint").textContent = `Día seleccionado: ${DAYS[weekdayIndex(date)]}.`;
   });
-  $("suggestedDateButton").addEventListener("click", () => { $("recordDate").value = getSuggestedDate(); $("recordDate").dispatchEvent(new Event("change")); });
+  $("suggestedDateButton").addEventListener("click", () => {
+    $("recordDate").value = getSuggestedDate();
+    $("dateHint").textContent = `Fecha de hoy: ${DAYS[weekdayIndex(parseLocalDate($("recordDate").value))] || ""}.`;
+  });
   $("clearFormButton").addEventListener("click", () => resetRecordForm(true));
 
   // Eventos del historial y reporte.

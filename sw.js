@@ -1,4 +1,4 @@
-const CACHE_NAME = "registro-territorios-v6";
+const CACHE_NAME = "registro-territorios-v7";
 const ASSETS = [
   "./",
   "./index.html",
