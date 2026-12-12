@@ -5,7 +5,15 @@
   const STORAGE_KEY = "registroTerritorios.v1";
   const DAYS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
   const $ = (id) => document.getElementById(id);
-  const state = { config: null, records: [], selectedTerritories: {}, editingDate: null, reportDates: new Set() };
+  const state = {
+    config: null,
+    records: [],
+    selectedTerritories: {},
+    editingDate: null,
+    reportDates: new Set(),
+    openMonths: new Set(),
+    monthsInitialized: false
+  };
 
   // Fechas locales: no se usa toISOString() para evitar cambios de día por UTC.
   function dateToLocalString(date) {
@@ -33,6 +41,14 @@
   function monthName(date, upper = false) {
     const name = new Intl.DateTimeFormat("es-EC", { month: "long" }).format(date);
     return upper ? name.toLocaleUpperCase("es-EC") : name;
+  }
+  function capitalize(text) {
+    return text ? text.charAt(0).toLocaleUpperCase("es-EC") + text.slice(1) : "";
+  }
+  function monthGroupTitle(monthKey) {
+    const [y, m] = monthKey.split("-").map(Number);
+    const date = new Date(y, m - 1, 1, 12, 0, 0);
+    return `${capitalize(monthName(date))} ${y}`;
   }
   function prettyDate(value, year = false) {
     return new Intl.DateTimeFormat("es-EC", { day: "numeric", month: "long", ...(year ? { year: "numeric" } : {}) }).format(parseLocalDate(value));
@@ -203,6 +219,7 @@
       state.records[existingIndex] = record;
     } else state.records.push(record);
     state.records.sort((a, b) => b.date.localeCompare(a.date));
+    state.openMonths.add(date.slice(0, 7));
     if (persist()) {
       $("saveFeedback").textContent = `✓ Registro del ${prettyDate(date)} guardado en este dispositivo.`;
       resetRecordForm(false);
@@ -218,13 +235,52 @@
   function renderHistory() {
     const sorted = [...state.records].sort((a, b) => b.date.localeCompare(a.date));
     $("historyCount").textContent = `${sorted.length} día${sorted.length === 1 ? "" : "s"}`;
-    $("historyList").innerHTML = sorted.map(record => `
-      <article class="history-item">
-        <input type="checkbox" data-report-date="${record.date}" ${state.reportDates.has(record.date) ? "checked" : ""} aria-label="Incluir ${prettyDate(record.date)} en el reporte">
-        <div><div class="history-date">${prettyDate(record.date, true)}</div><div class="history-summary">${escapeHTML(summaryForRecord(record))}</div></div>
-        <div class="history-actions"><button type="button" class="mini-button" data-edit="${record.date}">Editar</button><button type="button" class="mini-button" data-delete="${record.date}" aria-label="Borrar registro">Borrar</button></div>
-      </article>`).join("");
     $("historyEmpty").classList.toggle("hidden", sorted.length > 0);
+    if (!sorted.length) {
+      $("historyList").innerHTML = "";
+      return;
+    }
+
+    const groups = new Map();
+    sorted.forEach(record => {
+      const key = record.date.slice(0, 7);
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(record);
+    });
+
+    if (!state.monthsInitialized) {
+      const firstMonth = groups.keys().next().value;
+      if (firstMonth) state.openMonths.add(firstMonth);
+      state.monthsInitialized = true;
+    }
+
+    $("historyList").innerHTML = Array.from(groups.entries()).map(([monthKey, items]) => {
+      const isOpen = state.openMonths.has(monthKey);
+      const allMonthSelected = items.every(item => state.reportDates.has(item.date));
+      const countText = `${items.length} día${items.length === 1 ? "" : "s"}`;
+      return `
+      <section class="month-group ${isOpen ? "open" : ""}" data-month-group="${monthKey}">
+        <div class="month-header" data-toggle-month="${monthKey}" role="button" tabindex="0" aria-expanded="${isOpen}">
+          <div class="month-title-wrap">
+            <span class="month-arrow">▼</span>
+            <span class="month-title">${escapeHTML(monthGroupTitle(monthKey))}</span>
+            <span class="count-pill">${countText}</span>
+          </div>
+          <button type="button" class="month-select-btn ${allMonthSelected ? "active" : ""}" data-select-month="${monthKey}">
+            ${allMonthSelected ? "Quitar mes" : "Seleccionar mes"}
+          </button>
+        </div>
+        <div class="month-sub" data-toggle-month="${monthKey}">${countText} registrado${items.length === 1 ? "" : "s"} · Toca para ver</div>
+        <div class="month-records">
+          ${items.map(record => `
+            <article class="history-item">
+              <input type="checkbox" data-report-date="${record.date}" ${state.reportDates.has(record.date) ? "checked" : ""} aria-label="Incluir ${prettyDate(record.date)} en el reporte">
+              <div><div class="history-date">${prettyDate(record.date, true)}</div><div class="history-summary">${escapeHTML(summaryForRecord(record))}</div></div>
+              <div class="history-actions"><button type="button" class="mini-button" data-edit="${record.date}">Editar</button><button type="button" class="mini-button" data-delete="${record.date}" aria-label="Borrar registro">Borrar</button></div>
+            </article>`).join("")}
+        </div>
+      </section>`;
+    }).join("");
   }
   function editRecord(date) {
     const record = state.records.find(item => item.date === date);
@@ -264,7 +320,16 @@
       const thisMonth = dates.filter(date => date.startsWith(monthPrefix));
       const allSelected = thisMonth.length && thisMonth.every(date => state.reportDates.has(date));
       thisMonth.forEach(date => allSelected ? state.reportDates.delete(date) : state.reportDates.add(date));
+      if (thisMonth.length) state.openMonths.add(monthPrefix);
     }
+    renderHistory();
+  }
+  function toggleMonthSelection(monthKey) {
+    const monthDates = state.records.filter(r => r.date.startsWith(monthKey)).map(r => r.date);
+    if (!monthDates.length) return;
+    const allSelected = monthDates.every(date => state.reportDates.has(date));
+    monthDates.forEach(date => allSelected ? state.reportDates.delete(date) : state.reportDates.add(date));
+    state.openMonths.add(monthKey);
     renderHistory();
   }
 
@@ -403,8 +468,22 @@
     const checkbox = event.target.closest("[data-report-date]");
     if (!checkbox) return;
     checkbox.checked ? state.reportDates.add(checkbox.dataset.reportDate) : state.reportDates.delete(checkbox.dataset.reportDate);
+    renderHistory();
   });
   $("historyList").addEventListener("click", event => {
+    const selectMonth = event.target.closest("[data-select-month]");
+    if (selectMonth) {
+      event.stopPropagation();
+      toggleMonthSelection(selectMonth.dataset.selectMonth);
+      return;
+    }
+    const toggleMonth = event.target.closest("[data-toggle-month]");
+    if (toggleMonth) {
+      const key = toggleMonth.dataset.toggleMonth;
+      state.openMonths.has(key) ? state.openMonths.delete(key) : state.openMonths.add(key);
+      renderHistory();
+      return;
+    }
     const edit = event.target.closest("[data-edit]");
     const del = event.target.closest("[data-delete]");
     if (edit) editRecord(edit.dataset.edit);
